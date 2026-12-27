@@ -1,0 +1,141 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Authenticated creator profile, daily free quota tracking, and subscription tier.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 254
+        },
+        "plan": {
+          "type": "string",
+          "enum": ["free", "pro"]
+        },
+        "billingCycle": {
+          "type": "string",
+          "enum": ["monthly", "annual"]
+        },
+        "subscriptionStatus": {
+          "type": "string",
+          "enum": ["active", "canceled"]
+        },
+        "dailyUsageCount": {
+          "type": "integer"
+        },
+        "lastUsageDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "plan",
+        "billingCycle",
+        "subscriptionStatus",
+        "dailyUsageCount",
+        "lastUsageDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserProject": {
+      "title": "UserProject",
+      "description": "Cloud-saved creative project belonging to a specific authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "projectTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "toolId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "toolName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "plainText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "projectTitle",
+        "toolId",
+        "toolName",
+        "title",
+        "plainText",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserAccount"
+      },
+      "description": "Private user account record storing daily usage quota and subscription status."
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": {
+        "$ref": "#/entities/UserProject"
+      },
+      "description": "User-owned saved creative projects synced across devices."
+    }
+  }
+}

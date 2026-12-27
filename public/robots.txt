@@ -1,0 +1,17 @@
+User-agent: Mediapartners-Google
+Allow: /
+
+User-agent: AdsBot-Google
+Allow: /
+
+User-agent: AdsBot-Google-Mobile
+Allow: /
+
+User-agent: Googlebot
+Allow: /
+
+User-agent: *
+Allow: /
+
+# After deploying to your live custom domain, uncomment and replace with your full URL:
+# Sitemap: https://your-domain.com/sitemap.xml

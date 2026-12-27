@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ViralBoost Studio – Loading Page</title>
+    <meta name="robots" content="noindex, follow" />
+    <script>
+      (function () {
+        var path = window.location.pathname;
+        var search = window.location.search || '';
+        var hash = window.location.hash || '';
+        // Redirect SPA deep links back to index.html so GitHub Pages and static hosts never strand visitors on 404.
+        var target = '/?p=' + encodeURIComponent(path + search) + hash;
+        window.location.replace(target);
+      })();
+    </script>
+  </head>
+  <body>
+    <main>
+      <h1>ViralBoost Studio</h1>
+      <p>Redirecting you back to the requested page. <a href="/">Return to Homepage</a>.</p>
+    </main>
+  </body>
+</html>

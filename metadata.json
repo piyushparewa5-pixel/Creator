@@ -1,0 +1,8 @@
+{
+  "name": "FREE VIRAL CREATOR HUB",
+  "description": "100% free local-first creative suite for YouTube scripts, viral titles, stories, captions, video ideas, business names, thumbnails, and prompts with zero API keys.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

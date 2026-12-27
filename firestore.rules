@@ -1,0 +1,170 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserAccount(data, userId) {
+      return data.keys().hasAll([
+        'uid',
+        'plan',
+        'billingCycle',
+        'subscriptionStatus',
+        'dailyUsageCount',
+        'lastUsageDate',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid',
+        'displayName',
+        'email',
+        'plan',
+        'billingCycle',
+        'subscriptionStatus',
+        'dailyUsageCount',
+        'lastUsageDate',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.uid is string
+      && data.uid == userId
+      && isValidId(data.uid)
+      && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 120))
+      && (!('email' in data) || (data.email is string && data.email.size() <= 254))
+      && data.plan in ['free', 'pro']
+      && data.billingCycle in ['monthly', 'annual']
+      && data.subscriptionStatus in ['active', 'canceled']
+      && data.dailyUsageCount is int
+      && data.dailyUsageCount >= 0
+      && data.dailyUsageCount <= 10000
+      && data.lastUsageDate is string
+      && data.lastUsageDate.size() == 10
+      && data.lastUsageDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidUserProject(data, userId) {
+      return data.keys().hasAll([
+        'ownerId',
+        'projectTitle',
+        'toolId',
+        'toolName',
+        'title',
+        'plainText',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId',
+        'projectTitle',
+        'toolId',
+        'toolName',
+        'title',
+        'summary',
+        'plainText',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.ownerId is string
+      && data.ownerId == userId
+      && isValidId(data.ownerId)
+      && data.projectTitle is string
+      && data.projectTitle.size() >= 1
+      && data.projectTitle.size() <= 200
+      && data.toolId is string
+      && data.toolId.size() >= 1
+      && data.toolId.size() <= 64
+      && data.toolName is string
+      && data.toolName.size() >= 1
+      && data.toolName.size() <= 120
+      && data.title is string
+      && data.title.size() >= 1
+      && data.title.size() <= 200
+      && (!('summary' in data) || (data.summary is string && data.summary.size() <= 300))
+      && data.plainText is string
+      && data.plainText.size() >= 1
+      && data.plainText.size() <= 50000
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    // Private User Account (PII + Quota + Subscription)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserAccount(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserAccount(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['dailyUsageCount', 'lastUsageDate', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['plan', 'billingCycle', 'subscriptionStatus', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt'])
+        );
+
+      allow delete: if false;
+
+      // User's Cloud-Saved Creative Projects
+      match /projects/{projectId} {
+        allow get: if isValidId(userId) && isValidId(projectId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(projectId)
+          && isOwner(userId)
+          && isValidUserProject(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isValidId(userId)
+          && isValidId(projectId)
+          && isOwner(userId)
+          && isValidUserProject(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['projectTitle', 'updatedAt']);
+
+        allow delete: if isValidId(userId) && isValidId(projectId) && isOwner(userId);
+      }
+    }
+  }
+}
